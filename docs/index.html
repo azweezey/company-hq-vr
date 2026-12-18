@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Company HQ · Talking Bot NPCs (VR)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230b101b'/><circle cx='32' cy='32' r='18' fill='%2338bdf8'/></svg>" />
+  <meta name="description" content="Walk through Josh's VR Company HQ on Meta Quest 2 and talk to stylized company bot NPCs across Mesa Nights, Atlas Ops & FixFinder, and Deals & Resale." />
+  <script>
+  // Compat polyfills for older Meta Quest Browser builds (classic script, runs before the app module).
+  (function () {
+    function norm(r) {
+      var list = Array.isArray(r) ? r : [r === undefined ? 0 : r];
+      var pts = [];
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        if (typeof v === 'number') pts.push({ x: v, y: v });
+        else if (v && typeof v === 'object') pts.push({ x: +v.x || 0, y: +(v.y !== undefined ? v.y : v.x) || 0 });
+        else pts.push({ x: +v || 0, y: +v || 0 });
+      }
+      if (pts.length === 1) return [pts[0], pts[0], pts[0], pts[0]];
+      if (pts.length === 2) return [pts[0], pts[1], pts[0], pts[1]];
+      if (pts.length === 3) return [pts[0], pts[1], pts[2], pts[1]];
+      return [pts[0], pts[1], pts[2], pts[3]];
+    }
+    function roundRect(x, y, w, h, radii) {
+      x = +x; y = +y; w = +w; h = +h;
+      if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) return;
+      if (w < 0) { x += w; w = -w; }
+      if (h < 0) { y += h; h = -h; }
+      var r = norm(radii), tl = r[0], tr = r[1], br = r[2], bl = r[3];
+      var f = Math.min(1,
+        w / Math.max(tl.x + tr.x, 1e-9), w / Math.max(bl.x + br.x, 1e-9),
+        h / Math.max(tl.y + bl.y, 1e-9), h / Math.max(tr.y + br.y, 1e-9));
+      var a = Math.min(tl.x, tl.y) * f, b = Math.min(tr.x, tr.y) * f, c = Math.min(br.x, br.y) * f, d = Math.min(bl.x, bl.y) * f;
+      this.moveTo(x + a, y);
+      this.lineTo(x + w - b, y); if (b) this.arcTo(x + w, y, x + w, y + b, b);
+      this.lineTo(x + w, y + h - c); if (c) this.arcTo(x + w, y + h, x + w - c, y + h, c);
+      this.lineTo(x + d, y + h); if (d) this.arcTo(x, y + h, x, y + h - d, d);
+      this.lineTo(x, y + a); if (a) this.arcTo(x, y, x + a, y, a);
+      this.closePath();
+      this.moveTo(x, y);
+    }
+    if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = roundRect;
+    if (window.Path2D && !Path2D.prototype.roundRect) Path2D.prototype.roundRect = roundRect;
+    if (window.OffscreenCanvasRenderingContext2D && !OffscreenCanvasRenderingContext2D.prototype.roundRect) OffscreenCanvasRenderingContext2D.prototype.roundRect = roundRect;
+    function def(o, k, v) { if (o && !o[k]) Object.defineProperty(o, k, { value: v, writable: true, configurable: true }); }
+    def(Array.prototype, 'at', function (i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return this[i]; });
+    def(String.prototype, 'at', function (i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return this.charAt(i) || undefined; });
+    def(Array.prototype, 'findLast', function (fn, t) { for (var i = this.length - 1; i >= 0; i--) if (fn.call(t, this[i], i, this)) return this[i]; });
+    def(Object, 'hasOwn', function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); });
+    def(String.prototype, 'replaceAll', function (s, r) { return typeof s === 'string' ? this.split(s).join(r) : this.replace(s, r); });
+    def(window, 'structuredClone', function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); });
+  })();
+  </script>
+  <script type="module" crossorigin src="/company-hq-vr/assets/index-zZfG1AwD.js"></script>
+  <link rel="stylesheet" crossorigin href="/company-hq-vr/assets/index-Dnb7pP_q.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>COMPANY HQ · VR</span>
+        <span id="relay-badge" class="badge">LOCAL MODE</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-turn-l" class="btn btn-sm" title="Snap Turn Left (Q)">↺ 30°</button>
+        <button id="btn-turn-r" class="btn btn-sm" title="Snap Turn Right (E)">30° ↻</button>
+        <button id="btn-vr" class="btn btn-vr">Enter VR</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="pod-bar" role="navigation" aria-label="Company pods">
+        <button class="pod-btn active" data-pod="lobby">HQ Lobby</button>
+        <button class="pod-btn" data-pod="mesa-nights"><span class="swatch" style="background:#f59e0b"></span>Mesa Nights</button>
+        <button class="pod-btn" data-pod="atlas-ops"><span class="swatch" style="background:#06b6d4"></span>Atlas Ops &amp; FixFinder</button>
+        <button class="pod-btn" data-pod="deals-resale"><span class="swatch" style="background:#10b981"></span>Deals &amp; Resale</button>
+      </div>
+      <div class="hint">Click an NPC or teleport pad · Drag to look · WASD to move · Q/E snap turn</div>
+    </div>
+  </div>
+
+</body>
+</html>
